@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>METAMetrik</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+       font-family:system-ui,sans-serif;background:#0f1a14;color:#e8f3ec;text-align:center}
+  .k{max-width:340px;padding:24px}
+  h1{font-size:22px;margin:0 0 8px}
+  p{opacity:.8;font-size:14px;line-height:1.5}
+  button,a.t{display:inline-block;margin-top:14px;padding:10px 18px;border-radius:10px;border:0;
+       background:#2e9b5f;color:#fff;font-size:15px;text-decoration:none}
+  .spin{width:28px;height:28px;margin:14px auto;border:3px solid #2e9b5f55;border-top-color:#2e9b5f;
+       border-radius:50%;animation:p 1s linear infinite}
+  @keyframes p{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<div class="k">
+  <h1>METAMetrik</h1>
+  <div class="spin" id="spin"></div>
+  <p id="msg">Membuka server…</p>
+  <div id="aksi"></div>
+</div>
+<script>
+(async function () {
+  var msg = document.getElementById('msg'), aksi = document.getElementById('aksi'), spin = document.getElementById('spin');
+  function gagal(t) {
+    spin.style.display = 'none';
+    msg.textContent = t;
+    aksi.innerHTML = '<button onclick="location.reload()">Coba lagi</button>';
+  }
+  try {
+    var r = await fetch('config.json?t=' + Date.now(), { cache: 'no-store' });
+    var c = await r.json();
+    var s = String(c.server || '').replace(/\/+$/, '');
+    if (!/^https:\/\//.test(s) || s.indexOf('GANTI-DENGAN') >= 0) return gagal('Alamat server belum diisi di config.json.');
+    // cek server hidup (opsional, tidak memblokir bila CORS menolak)
+    var ctl = new AbortController(); var tm = setTimeout(function () { ctl.abort(); }, 6000);
+    var hidup = true;
+    try { await fetch(s + '/', { mode: 'no-cors', signal: ctl.signal }); } catch (e) { hidup = false; }
+    clearTimeout(tm);
+    if (!hidup) return gagal('Server di HP belum menyala. Nyalakan server & tunnel, lalu coba lagi.');
+    // teruskan path & query (mis. /?menu=...) ke server
+    var h = location.hash ? location.hash : '';
+    var q = location.search || '';
+    location.replace(s + '/' + q + h);
+  } catch (e) {
+    gagal('Gagal membaca config.json.');
+  }
+})();
+</script>
+</body>
+</html>
